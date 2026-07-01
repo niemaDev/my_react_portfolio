@@ -108,34 +108,66 @@ function App() {
   const scaleX = useSpring(scrollYProgress, { stiffness: 100, damping: 30 })
 
   useEffect(() => {
-    const handleScroll = () => {
-      const sections = ['hero', 'about', 'bento', 'projects', 'reviews', 'contact']
-      const scrollPosition = window.scrollY + 100
+  const sections = ['hero', 'about', 'bento', 'projects', 'reviews', 'contact'];
 
-      for (const section of sections) {
-        const element = document.getElementById(section)
-        if (element) {
-          const offsetTop = element.offsetTop
-          const offsetHeight = element.offsetHeight
-          if (scrollPosition >= offsetTop && scrollPosition < offsetTop + offsetHeight) {
-            setActiveSection(section)
-            break
+  let ticking = false;
+
+  const handleScroll = () => {
+    if (!ticking) {
+      window.requestAnimationFrame(() => {
+        const scrollPosition = window.scrollY + 120; // offset for navbar
+        let currentSection = '';
+
+        for (const section of sections) {
+          const element = document.getElementById(section);
+
+          if (element) {
+            const offsetTop = element.offsetTop;
+            const offsetHeight = element.offsetHeight;
+
+            if (
+              scrollPosition >= offsetTop &&
+              scrollPosition < offsetTop + offsetHeight
+            ) {
+              currentSection = section;
+              break;
+            }
           }
         }
-      }
-    }
 
-    window.addEventListener('scroll', handleScroll)
-    return () => window.removeEventListener('scroll', handleScroll)
-  }, [])
+        if (currentSection) {
+          setActiveSection(currentSection);
+        }
+
+        ticking = false;
+      });
+
+      ticking = true;
+    }
+  };
+
+  window.addEventListener('scroll', handleScroll);
+
+  handleScroll();
+
+  return () => window.removeEventListener('scroll', handleScroll);
+}, [])
 
   const scrollToSection = (sectionId) => {
-    const element = document.getElementById(sectionId)
-    if (element) {
-      element.scrollIntoView({ behavior: 'smooth' })
-      setIsMenuOpen(false)
-    }
+  const element = document.getElementById(sectionId);
+
+  if (element) {
+    const offset = 80; // navbar height
+    const top = element.offsetTop - offset;
+
+    window.scrollTo({
+      top,
+      behavior: 'smooth',
+    });
+
+    setIsMenuOpen(false);
   }
+};
 
   const handleFormSubmit = (e) => {
     e.preventDefault()
@@ -243,88 +275,137 @@ function App() {
         <div className="absolute top-1/2 left-1/2 w-96 h-96 bg-blue-600/20 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '2s' }} />
       </div>
 
-      {/* Navigation */}
-      <nav className="fixed top-0 left-0 right-0 z-50 bg-black/50 backdrop-blur-xl border-b border-white/10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
-            <motion.div
+     {/* Navigation */}
+{/* Navigation */}
+<nav className="fixed top-0 left-0 right-0 z-50 bg-black/50 backdrop-blur-xl border-b border-white/10">
+  <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div className="flex items-center justify-between h-16">
+      
+      {/* Logo */}
+      <motion.div
+        initial={{ opacity: 0, x: -20 }}
+        animate={{ opacity: 1, x: 0 }}
+        className="flex-shrink-0"
+      >
+        <NeonText className="text-2xl font-bold bg-gradient-to-r from-purple-400 via-pink-400 to-purple-400 bg-clip-text text-transparent">
+          NE
+        </NeonText>
+      </motion.div>
+      
+      {/* Desktop Navigation */}
+      <div className="hidden md:flex space-x-1">
+        {navItems.map((item, index) => (
+          <motion.button
+            key={item.id}
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: index * 0.1 }}
+            onClick={() => scrollToSection(item.id)}
+            className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-300 relative overflow-hidden ${
+              activeSection === item.id
+                ? 'text-purple-400'
+                : 'text-gray-300 hover:text-white'
+            }`}
+          >
+            {activeSection === item.id && (
+              <motion.div
+                layoutId="activeNav"
+                className="absolute inset-0 bg-purple-600/20 rounded-lg"
+                transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+              />
+            )}
+            <span className="relative z-10">{item.label}</span>
+          </motion.button>
+        ))}
+      </div>
+
+      {/* Hamburger Menu Button */}
+      <button
+        onClick={() => setIsMenuOpen(!isMenuOpen)}
+        className="md:hidden p-2 rounded-lg text-gray-300 hover:bg-white/10 hover:text-white transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-purple-500"
+      >
+        <svg 
+          className="w-6 h-6 transition-transform duration-300" 
+          fill="none" 
+          stroke="currentColor" 
+          viewBox="0 0 24 24"
+        >
+          {isMenuOpen ? (
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+          ) : (
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+          )}
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  {/* Mobile Menu */}
+  <AnimatePresence>
+    {isMenuOpen && (
+      <motion.div
+        initial={{ opacity: 0, height: 0 }}
+        animate={{ opacity: 1, height: 'auto' }}
+        exit={{ opacity: 0, height: 0 }}
+        transition={{ duration: 0.3 }}
+        className="md:hidden relative z-50 bg-black/95 backdrop-blur-xl border-t border-white/10 overflow-hidden"
+      >
+        <div className="px-4 py-3 space-y-1">
+          
+          {navItems.map((item, index) => (
+            <motion.button
+              key={item.id}
               initial={{ opacity: 0, x: -20 }}
               animate={{ opacity: 1, x: 0 }}
-              className="flex-shrink-0"
+              transition={{ delay: index * 0.05 }}
+              
+              // ✅ FIXED CLICK HANDLER
+              onClick={() => {
+                scrollToSection(item.id);
+                setIsMenuOpen(false); // 🔥 CLOSE MENU
+              }}
+
+              className={`block w-full text-left px-4 py-3 rounded-lg text-sm font-medium transition-all duration-300 ${
+                activeSection === item.id
+                  ? 'bg-gradient-to-r from-purple-600/20 to-pink-600/20 text-purple-400 border border-purple-500/30'
+                  : 'text-gray-300 hover:bg-white/10 hover:text-white'
+              }`}
             >
-              <NeonText className="text-2xl font-bold bg-gradient-to-r from-purple-400 via-pink-400 to-purple-400 bg-clip-text text-transparent">
-                NE
-              </NeonText>
-            </motion.div>
-            
-            <div className="hidden md:flex space-x-1">
-              {navItems.map((item, index) => (
-                <motion.button
-                  key={item.id}
-                  initial={{ opacity: 0, y: -10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: index * 0.1 }}
-                  onClick={() => scrollToSection(item.id)}
-                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-300 relative overflow-hidden ${
-                    activeSection === item.id
-                      ? 'text-purple-400'
-                      : 'text-gray-300 hover:text-white'
-                  }`}
+              <span className="flex items-center gap-3">
+                {activeSection === item.id && (
+                  <span className="w-1 h-6 bg-purple-400 rounded-full" />
+                )}
+                {item.label}
+              </span>
+            </motion.button>
+          ))}
+
+          {/* Footer */}
+          <div className="pt-4 mt-4 border-t border-white/10">
+            <div className="flex justify-center gap-4">
+              {socials.map((social, i) => (
+                <motion.a
+                  key={social.name}
+                  href={social.link}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  initial={{ opacity: 0, scale: 0.8 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ delay: 0.3 + i * 0.05 }}
+                  whileHover={{ scale: 1.1, y: -2 }}
+                  className="w-10 h-10 bg-gradient-to-r from-purple-600/20 to-pink-600/20 border border-purple-500/30 rounded-lg flex items-center justify-center text-lg text-gray-400 hover:text-white hover:border-purple-500/60 transition-all duration-300"
                 >
-                  {activeSection === item.id && (
-                    <motion.div
-                      layoutId="activeNav"
-                      className="absolute inset-0 bg-purple-600/20 rounded-lg"
-                      transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-                    />
-                  )}
-                  <span className="relative z-10">{item.label}</span>
-                </motion.button>
+                  {social.icon}
+                </motion.a>
               ))}
             </div>
-
-            <button
-              onClick={() => setIsMenuOpen(!isMenuOpen)}
-              className="md:hidden p-2 rounded-lg text-gray-300 hover:bg-white/10"
-            >
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                {isMenuOpen ? (
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                ) : (
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-                )}
-              </svg>
-            </button>
           </div>
-        </div>
 
-        <AnimatePresence>
-          {isMenuOpen && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              className="md:hidden bg-black/90 backdrop-blur-xl border-t border-white/10"
-            >
-              <div className="px-4 py-3 space-y-1">
-                {navItems.map((item) => (
-                  <button
-                    key={item.id}
-                    onClick={() => scrollToSection(item.id)}
-                    className={`block w-full text-left px-3 py-2 rounded-lg text-sm font-medium transition-all duration-300 ${
-                      activeSection === item.id
-                        ? 'bg-purple-600/20 text-purple-400'
-                        : 'text-gray-300 hover:bg-white/10'
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </nav>
+        </div>
+      </motion.div>
+    )}
+  </AnimatePresence>
+</nav>
 
       {/* Hero Section */}
       <section id="hero" className="min-h-screen flex items-center justify-center pt-16 px-4 relative">
